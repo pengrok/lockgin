@@ -1,9 +1,0 @@
-R_DEF: Internal format may change without notice
-local
-string lockgin_accessibility_description
-string lockgin_accessibility_label
-string lockgin_accessibility_summary
-string lockgin_device_admin_description
-string lockgin_device_admin_label
-xml lockgin_accessibility
-xml lockgin_device_admin
