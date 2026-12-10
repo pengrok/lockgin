@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lockgin_accessibility_description">Lockgin은 잠금 시간 동안 사용자가 고른 앱이 열리는 것을 막기 위해 접근성 서비스를 사용해요. 이 서비스로 지금 화면에 열린 앱이 무엇인지만 확인하고, 잠긴 앱이면 잠금 화면으로 돌려보내요. 화면 내용, 입력한 글자, 개인정보는 읽거나 저장하거나 보내지 않아요.</string>
+    <string name="lockgin_accessibility_label">Lockgin 앱 잠금</string>
+    <string name="lockgin_accessibility_summary">잠금 시간에 고른 앱이 열리면 잠금 화면을 띄워요</string>
+    <string name="lockgin_device_admin_description">잠금 중에 Lockgin이 삭제되지 않도록 막아요. 다른 기기 관리 기능은 쓰지 않아요.</string>
+    <string name="lockgin_device_admin_label">Lockgin 삭제 방지</string>
+</resources>

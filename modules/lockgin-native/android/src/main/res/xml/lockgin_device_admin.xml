@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 정책은 쓰지 않는다. 기기 관리자로 켜져 있는 동안 앱 삭제만 막힌다 -->
+<device-admin>
+  <uses-policies />
+</device-admin>

@@ -1,0 +1,7 @@
+int string lockgin_accessibility_description 0x0
+int string lockgin_accessibility_label 0x0
+int string lockgin_accessibility_summary 0x0
+int string lockgin_device_admin_description 0x0
+int string lockgin_device_admin_label 0x0
+int xml lockgin_accessibility 0x0
+int xml lockgin_device_admin 0x0
