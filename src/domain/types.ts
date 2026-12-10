@@ -18,3 +18,17 @@ export type Schedule = {
 
 /** epoch ms, [start, end) */
 export type Interval = { start: number; end: number };
+
+export type EmergencyConfig = { minutes: number };
+
+export type LockData = { timers: Interval[]; schedules: Schedule[]; emergencies: Interval[] };
+
+export type LockStatus = {
+  /** 타이머나 예약 구간 안 (긴급 해제 중에도 true) */
+  inLockPeriod: boolean;
+  /** 실제로 막고 있는지 (긴급 해제 중이면 false) */
+  enforced: boolean;
+  /** 이어지는 잠금 구간들이 끝나는 시각 */
+  periodEnd?: number;
+  emergencyUntil?: number;
+};
