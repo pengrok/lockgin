@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { AppState, ScrollView, Text } from 'react-native';
 import type { LockEngine, Permission, PermissionStatus } from '../engine/LockEngine';
 import { Button, Card, styles } from './ui';
 
@@ -25,8 +25,11 @@ export function OnboardingScreen({ engine }: { engine: LockEngine }) {
 
   useEffect(() => {
     let alive = true;
-    engine.getPermissionStatus().then(s => { if (alive) apply(s); });
-    return () => { alive = false; };
+    const check = () => engine.getPermissionStatus().then(s => { if (alive) apply(s); });
+    check();
+    // 시스템 설정에서 권한을 켜고 돌아오면 자동으로 다시 확인한다
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') check(); });
+    return () => { alive = false; sub.remove(); };
   }, [engine, apply]);
 
   if (!missing || missing.length === 0) return null;

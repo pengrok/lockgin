@@ -31,3 +31,22 @@ test('goes home when everything is granted', async () => {
   await act(async () => {});
   expect(router.replace).toHaveBeenCalledWith('/');
 });
+
+test('re-checks permissions when the app comes back from Settings', async () => {
+  const { AppState } = require('react-native');
+  const listeners: ((s: string) => void)[] = [];
+  const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_e: unknown, cb: unknown) => {
+    listeners.push(cb as (s: string) => void);
+    return { remove: jest.fn() } as never;
+  });
+  const engine = new FakeEngine();
+  engine.status = { granted: false, missing: ['accessibility', 'deviceAdmin'] };
+  await render(<OnboardingScreen engine={engine} />);
+  await act(async () => {});
+  expect(screen.getByText('남은 단계 2개')).toBeTruthy();
+
+  engine.status = { granted: false, missing: ['deviceAdmin'] }; // 설정에서 접근성을 켜고 돌아옴
+  await act(async () => { listeners.forEach(l => l('active')); });
+  expect(screen.getByText('남은 단계 1개')).toBeTruthy();
+  spy.mockRestore();
+});
