@@ -37,7 +37,7 @@ enum ShieldStore {
       return
     }
     let nowMs = now.timeIntervalSince1970 * 1000
-    let cal = Calendar.current
+    let cal = LockRules.calendar
 
     // 긴급 해제 중에도 잠금 구간이면 삭제는 계속 막는다
     store.application.denyAppRemoval = LockRules.inLockPeriod(plan, nowMs, cal) ? true : nil

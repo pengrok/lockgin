@@ -13,7 +13,7 @@ enum WakeScheduler {
   static func reschedule(_ plan: LGPlan?, now: Date = Date()) {
     center.stopMonitoring()
     guard let plan else { return }
-    let cal = Calendar.current
+    let cal = LockRules.calendar
 
     if let t = plan.timerUntil, t > now.timeIntervalSince1970 * 1000 {
       once("timer", endingAt: Date(timeIntervalSince1970: t / 1000), cal)
@@ -26,8 +26,9 @@ enum WakeScheduler {
     }
   }
 
-  /** 한 번만: [end-15분, end] */
-  private static func once(_ name: String, endingAt end: Date, _ cal: Calendar) {
+  /** 한 번만: [end-15분, end]. iOS는 분 단위로 깨우므로 끝 시각을 다음 정각 분으로 올린다(일찍 깨면 다시 잠그지 못한다) */
+  private static func once(_ name: String, endingAt exact: Date, _ cal: Calendar) {
+    let end = Date(timeIntervalSince1970: (exact.timeIntervalSince1970 / 60).rounded(.up) * 60)
     let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
     let schedule = DeviceActivitySchedule(
       intervalStart: cal.dateComponents(parts, from: end.addingTimeInterval(-window)),

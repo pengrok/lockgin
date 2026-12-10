@@ -25,6 +25,13 @@ struct LGPlan: Codable {
 }
 
 enum LockRules {
+  /** 기기 언어가 불교력·일본력이어도 JS와 같은 양력 날짜를 쓴다 */
+  static var calendar: Calendar {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = .current
+    return cal
+  }
+
   static func parse(_ json: String) -> LGPlan? {
     guard let data = json.data(using: .utf8) else { return nil }
     return try? JSONDecoder().decode(LGPlan.self, from: data)

@@ -39,8 +39,12 @@ public class LockginNativeModule: Module {
         return
       }
       let initial = ShieldStore.decodeSelection(current) ?? FamilyActivitySelection()
-      var host: UIViewController?
+      weak var host: UIViewController?
+      var finished = false
       let view = PickerSheet(initial: initial) { result in
+        // "완료"를 빠르게 두 번 눌러도 한 번만 끝낸다
+        guard !finished else { return }
+        finished = true
         host?.dismiss(animated: true)
         if let result {
           promise.resolve(ShieldStore.encodeSelection(result) ?? current)
