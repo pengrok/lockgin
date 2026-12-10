@@ -41,7 +41,7 @@ export type LockStoreDeps = {
 export function defaultTarget(): LockTarget {
   return Platform.OS === 'ios'
     ? { platform: 'ios', selection: null }
-    : { platform: 'android', mode: 'apps', packages: [] };
+    : { platform: 'android', mode: 'apps', allExcept: false, packages: [] };
 }
 
 function initialState(now: number): AppState {

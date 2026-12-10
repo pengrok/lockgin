@@ -42,7 +42,7 @@ export function HomeScreen({ store, engine, now = Date.now }: Props) {
   const stats = useMemo(() => computeStats(app.lock, app.firstUseAt, minute * 60_000), [app, minute]);
   const noTarget = app.target.platform === 'ios'
     ? app.target.selection === null
-    : app.target.mode === 'apps' && app.target.packages.length === 0;
+    : app.target.mode === 'apps' && !app.target.allExcept && app.target.packages.length === 0;
 
   const statusText = !status.inLockPeriod
     ? '잠금 해제됨'

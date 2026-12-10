@@ -22,7 +22,7 @@ test('lock survives restart and still blocks edits', async () => {
   const b = createLockStore({ now: () => clock + 60_000, newId: () => 'y', onChange: () => {} });
   await b.getState().hydrate();
   expect(getLockStatus(b.getState().app.lock, clock + 60_000).enforced).toBe(true);
-  expect(() => b.getState().setTarget({ platform: 'android', mode: 'full', packages: [] })).toThrow(LockedError);
+  expect(() => b.getState().setTarget({ platform: 'android', mode: 'full', allExcept: false, packages: [] })).toThrow(LockedError);
   expect(() => b.getState().addSchedule({ days: [3], start: parseHHMM('21:00'), end: parseHHMM('22:00') })).toThrow(LockedError);
 });
 
@@ -49,4 +49,15 @@ test('schedule edits allowed when unlocked', async () => {
   await s.getState().hydrate();
   s.getState().addSchedule({ days: [3], start: parseHHMM('21:00'), end: parseHHMM('22:00') });
   expect(s.getState().app.lock.schedules.map(x => x.id)).toEqual(['id1']);
+});
+
+test('old saved android target without allExcept loads as allExcept false', async () => {
+  const AsyncStorage = require('@react-native-async-storage/async-storage');
+  await AsyncStorage.setItem('lockgin/state', JSON.stringify({
+    version: 1, firstUseAt: 1, lock: { timers: [], schedules: [], emergencies: [] },
+    target: { platform: 'android', mode: 'apps', packages: ['com.a'] },
+  }));
+  const s = createLockStore({ now: () => 2, newId: () => 'x', onChange: () => {} });
+  await s.getState().hydrate();
+  expect(s.getState().app.target).toEqual({ platform: 'android', mode: 'apps', allExcept: false, packages: ['com.a'] });
 });

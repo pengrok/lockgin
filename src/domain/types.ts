@@ -37,7 +37,8 @@ export type LockStatus = {
 
 export type LockTarget =
   | { platform: 'ios'; selection: string | null } // FamilyActivitySelection 직렬화 값 (불투명)
-  | { platform: 'android'; mode: 'full' | 'apps'; packages: string[] };
+  /** allExcept=true: packages는 잠그지 않을 앱 (나중에 설치한 앱도 잠김). false: packages는 잠글 앱 */
+  | { platform: 'android'; mode: 'full' | 'apps'; allExcept: boolean; packages: string[] };
 
 export type AppState = { version: 1; firstUseAt: number; lock: LockData; target: LockTarget };
 

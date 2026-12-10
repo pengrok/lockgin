@@ -102,7 +102,7 @@ test('#6 home warns when nothing is selected to lock', async () => {
   const now = t('2026-12-10T10:00:00');
   const store = createLockStore({ now: () => now, newId: () => 'x', onChange: () => {} });
   await store.getState().hydrate();
-  store.getState().setTarget({ platform: 'android', mode: 'apps', packages: [] });
+  store.getState().setTarget({ platform: 'android', mode: 'apps', allExcept: false, packages: [] });
   await render(<HomeScreen store={store} engine={new FakeEngine()} now={() => now} />);
   await act(async () => {});
   expect(screen.getByText('잠글 앱을 아직 고르지 않았어요')).toBeTruthy();

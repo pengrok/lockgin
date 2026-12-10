@@ -14,7 +14,7 @@ const now = t('2026-12-10T10:00:00');
 const base: AppState = {
   version: 1, firstUseAt: now,
   lock: { timers: [], schedules: [], emergencies: [] },
-  target: { platform: 'android', mode: 'apps', packages: ['com.game'] },
+  target: { platform: 'android', mode: 'apps', allExcept: false, packages: ['com.game'] },
 };
 const rule = { days: [3], start: parseHHMM('21:00'), end: parseHHMM('22:00') };
 

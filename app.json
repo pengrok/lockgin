@@ -22,7 +22,9 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "react-native-device-activity",
+      "expo-build-properties"
     ],
     "scheme": "lockgin"
   }

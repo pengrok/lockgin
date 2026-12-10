@@ -12,7 +12,7 @@ beforeEach(async () => { await require('@react-native-async-storage/async-storag
 async function setup(platform: 'ios' | 'android') {
   const store = createLockStore({ now: () => now, newId: () => 'x', onChange: () => {} });
   await store.getState().hydrate();
-  store.getState().setTarget(platform === 'ios' ? { platform: 'ios', selection: null } : { platform: 'android', mode: 'apps', packages: [] });
+  store.getState().setTarget(platform === 'ios' ? { platform: 'ios', selection: null } : { platform: 'android', mode: 'apps', allExcept: false, packages: [] });
   const engine = new FakeEngine();
   await render(<TargetsScreen store={store} engine={engine} now={() => now} />);
   await act(async () => {});
@@ -22,15 +22,14 @@ async function setup(platform: 'ios' | 'android') {
 test('android: full lock mode', async () => {
   const store = await setup('android');
   await fireEvent.press(screen.getByRole('radio', { name: '폰 전체 잠금' }));
-  expect(store.getState().app.target).toEqual({ platform: 'android', mode: 'full', packages: [] });
+  expect(store.getState().app.target).toEqual({ platform: 'android', mode: 'full', allExcept: false, packages: [] });
 });
 
 test('android: select all then uncheck one saves packages', async () => {
   const store = await setup('android');
   await fireEvent.press(screen.getByRole('checkbox', { name: '전체 선택' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: '카카오톡' }));
-  const target = store.getState().app.target;
-  expect(target.platform === 'android' && target.packages).toHaveLength(4);
+  expect(store.getState().app.target).toEqual({ platform: 'android', mode: 'apps', allExcept: true, packages: ['com.kakao.talk'] });
 });
 
 test('ios: picker button stores selection', async () => {
@@ -42,7 +41,7 @@ test('ios: picker button stores selection', async () => {
 test('locked: controls disabled', async () => {
   const store = createLockStore({ now: () => now, newId: () => 'x', onChange: () => {} });
   await store.getState().hydrate();
-  store.getState().setTarget({ platform: 'android', mode: 'apps', packages: [] });
+  store.getState().setTarget({ platform: 'android', mode: 'apps', allExcept: false, packages: [] });
   store.getState().startTimer(60);
   await render(<TargetsScreen store={store} engine={new FakeEngine()} now={() => now + 1} />);
   await act(async () => {});

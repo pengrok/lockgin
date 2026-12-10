@@ -11,7 +11,13 @@ export async function loadState(): Promise<AppState | null> {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as AppState;
-    if (parsed?.version === 1) return parsed;
+    if (parsed?.version === 1) {
+      const t = parsed.target as { platform: string; allExcept?: boolean };
+      if (t.platform === 'android' && t.allExcept === undefined) {
+        parsed.target = { ...(parsed.target as Extract<LockTarget, { platform: 'android' }>), allExcept: false };
+      }
+      return parsed;
+    }
   } catch {
     // 읽을 수 없는 데이터: 아래에서 백업
   }

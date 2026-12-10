@@ -53,7 +53,7 @@ export function TargetsScreen({ store, engine, now = Date.now }: Props) {
           </Card>
           {target.mode === 'apps' && (
             <Card>
-              <AppList apps={apps} selected={target.packages} disabled={!editable} onChange={packages => setTarget({ ...target, packages })} />
+              <AppList apps={apps} value={target} disabled={!editable} onChange={v => setTarget({ ...target, allExcept: v.allExcept, packages: v.packages })} />
             </Card>
           )}
         </>
