@@ -14,6 +14,8 @@ export type Schedule = {
   activeFrom: DateKey;
   /** 이 날짜에 시작하는 구간부터 무효 (exclusive) */
   activeUntil?: DateKey;
+  /** 추가한 시각. 추가한 날의 구간은 이 시각 이전을 잠그거나 세지 않는다 */
+  createdAt?: number;
 };
 
 /** epoch ms, [start, end) */

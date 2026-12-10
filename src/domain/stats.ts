@@ -16,21 +16,18 @@ function union(list: Interval[]): Interval[] {
   return out;
 }
 
-/** a에서 b(합쳐진 구간들)를 뺀다 */
+/** a에서 b를 뺀다. 둘 다 합쳐지고 시작순으로 정렬돼 있어야 한다 (한 번 훑기) */
 function subtract(a: Interval[], b: Interval[]): Interval[] {
   const out: Interval[] = [];
+  let j = 0;
   for (const i of a) {
-    let pieces = [i];
-    for (const cut of b) {
-      pieces = pieces.flatMap(p => {
-        if (cut.end <= p.start || cut.start >= p.end) return [p];
-        const res: Interval[] = [];
-        if (cut.start > p.start) res.push({ start: p.start, end: cut.start });
-        if (cut.end < p.end) res.push({ start: cut.end, end: p.end });
-        return res;
-      });
+    let cur = i.start;
+    while (j < b.length && b[j].end <= cur) j++;
+    for (let k = j; k < b.length && b[k].start < i.end; k++) {
+      if (b[k].start > cur) out.push({ start: cur, end: b[k].start });
+      cur = Math.max(cur, b[k].end);
     }
-    out.push(...pieces);
+    if (cur < i.end) out.push({ start: cur, end: i.end });
   }
   return out;
 }

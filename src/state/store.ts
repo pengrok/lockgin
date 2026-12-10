@@ -55,7 +55,7 @@ export function createLockStore(deps: LockStoreDeps): StoreApi<LockStoreState> {
   return createStore<LockStoreState>((set, get) => {
     const commit = (app: AppState) => {
       set({ app });
-      pending = pending.then(() => saveState(app));
+      pending = pending.catch(() => {}).then(() => saveState(app));
       deps.onChange(app);
     };
     const guardEdit = () => {
@@ -68,10 +68,10 @@ export function createLockStore(deps: LockStoreDeps): StoreApi<LockStoreState> {
       app: initialState(deps.now()),
       hydrated: false,
       async hydrate() {
-        const saved = await loadState();
+        const saved = await loadState().catch(() => null);
         const app = saved ?? initialState(deps.now());
         set({ app, hydrated: true });
-        if (!saved) await saveState(app);
+        if (!saved) await saveState(app).catch(() => {});
         deps.onChange(app);
       },
       flush: () => pending,

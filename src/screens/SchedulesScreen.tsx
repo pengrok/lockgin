@@ -7,6 +7,7 @@ import { dateKey } from '../domain/time';
 import type { Minutes, Schedule } from '../domain/types';
 import type { LockStoreState } from '../state/store';
 import { Button, Card, colors, styles } from './ui';
+import { guarded, useClock } from './useClock';
 
 type Props = { store: StoreApi<LockStoreState>; now?: () => number };
 
@@ -44,7 +45,8 @@ export function SchedulesScreen({ store, now = Date.now }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const t = now();
+  const t = useClock(now);
+  const run = guarded(setError);
   const today = dateKey(t);
   const editable = canEditLockSettings(app.lock, t);
   const list = visibleSchedules(app.lock.schedules, t);
@@ -59,15 +61,17 @@ export function SchedulesScreen({ store, now = Date.now }: Props) {
     if (s === e) return setError('시작과 끝이 같을 수 없어요');
     setError(null);
     const rule = { days, start: s, end: e };
-    if (editing) {
-      actions.editSchedule(editing, rule);
-      setNotice('변경은 내일부터 적용돼요');
-      setEditing(null);
-    } else {
-      actions.addSchedule(rule);
-      setNotice(null);
-    }
-    setDays([]);
+    void run(() => {
+      if (editing) {
+        actions.editSchedule(editing, rule);
+        setNotice('변경은 내일부터 적용돼요');
+        setEditing(null);
+      } else {
+        actions.addSchedule(rule);
+        setNotice(null);
+      }
+      setDays([]);
+    });
   };
 
   const startEdit = (s: Schedule) => {
@@ -95,10 +99,10 @@ export function SchedulesScreen({ store, now = Date.now }: Props) {
                   tone="danger"
                   label="삭제"
                   disabled={!editable}
-                  onPress={() => {
+                  onPress={() => void run(() => {
                     actions.deleteSchedule(s.id);
                     setNotice(s.activeFrom > today ? null : '변경은 내일부터 적용돼요');
-                  }}
+                  })}
                 />
               </View>
             )}

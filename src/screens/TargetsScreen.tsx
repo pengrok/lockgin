@@ -6,6 +6,7 @@ import type { AndroidApp, LockEngine } from '../engine/LockEngine';
 import type { LockStoreState } from '../state/store';
 import { AppList } from '../ui/AppList';
 import { Button, Card, colors, styles } from './ui';
+import { guarded, useClock } from './useClock';
 
 type Props = { store: StoreApi<LockStoreState>; engine: LockEngine; now?: () => number };
 
@@ -27,8 +28,10 @@ function Radio({ label, checked, disabled, onPress }: { label: string; checked: 
 
 export function TargetsScreen({ store, engine, now = Date.now }: Props) {
   const app = useStore(store, s => s.app);
-  const { setTarget } = store.getState();
-  const editable = canEditLockSettings(app.lock, now());
+  const [error, setError] = useState<string | null>(null);
+  const run = guarded(setError);
+  const setTarget = (t: Parameters<LockStoreState['setTarget']>[0]) => void run(() => store.getState().setTarget(t));
+  const editable = canEditLockSettings(app.lock, useClock(now));
   const target = app.target;
   const [apps, setApps] = useState<AndroidApp[]>([]);
 
@@ -39,6 +42,7 @@ export function TargetsScreen({ store, engine, now = Date.now }: Props) {
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       {!editable && <Text style={styles.error}>잠금 중에는 바꿀 수 없어요</Text>}
+      {editable && error && <Text style={styles.error}>{error}</Text>}
 
       {target.platform === 'android' ? (
         <>

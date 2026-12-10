@@ -6,7 +6,7 @@ type Rule = Pick<Schedule, 'days' | 'start' | 'end'>;
 const MIN = 60_000;
 
 export function addSchedule(list: Schedule[], s: Rule, now: number, id: string): Schedule[] {
-  return [...list, { ...s, id, activeFrom: dateKey(now) }];
+  return [...list, { ...s, id, activeFrom: dateKey(now), createdAt: now }];
 }
 
 /** 아직 시작 전(activeFrom > 오늘)인 예약인지 */
@@ -45,9 +45,10 @@ export function scheduleIntervals(list: Schedule[], from: number, to: number): I
     const wd = weekday(key);
     for (const s of list) {
       if (!validOn(s, key) || !s.days.includes(wd)) continue;
-      const start = day + s.start * MIN;
+      let start = day + s.start * MIN;
       const end = day + (s.end <= s.start ? s.end + 1440 : s.end) * MIN;
-      if (start < to && end > from) out.push({ start, end });
+      if (key === s.activeFrom && s.createdAt !== undefined) start = Math.max(start, s.createdAt);
+      if (start < end && start < to && end > from) out.push({ start, end });
     }
   }
   return out.sort((a, b) => a.start - b.start);

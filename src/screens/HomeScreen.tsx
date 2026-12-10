@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { useStore, type StoreApi } from 'zustand';
 import { emergenciesLeft, getLockStatus, TIMER_MAX_MINUTES, TIMER_MIN_MINUTES } from '../domain/lock';
@@ -8,6 +8,7 @@ import type { LockEngine } from '../engine/LockEngine';
 import type { LockStoreState } from '../state/store';
 import { formatClock, formatDuration } from './format';
 import { Button, Card, styles } from './ui';
+import { useClock } from './useClock';
 
 type Props = { store: StoreApi<LockStoreState>; engine: LockEngine; now?: () => number };
 
@@ -20,16 +21,10 @@ const PRESETS = [
 export function HomeScreen({ store, engine, now = Date.now }: Props) {
   const app = useStore(store, s => s.app);
   const actions = store.getState();
-  const [tick, setTick] = useState(now());
   const [days, setDays] = useState('0');
   const [hours, setHours] = useState('1');
   const [mins, setMins] = useState('0');
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const id = setInterval(() => setTick(now()), 1000);
-    return () => clearInterval(id);
-  }, [now]);
 
   useEffect(() => {
     let alive = true;
@@ -39,10 +34,15 @@ export function HomeScreen({ store, engine, now = Date.now }: Props) {
     return () => { alive = false; };
   }, [engine]);
 
-  const t = Math.max(tick, now());
+  const t = useClock(now);
   const status = getLockStatus(app.lock, t);
   const left = emergenciesLeft(app.lock, t);
-  const stats = computeStats(app.lock, app.firstUseAt, t);
+  // 통계는 분 단위로만 바뀌므로 1분에 한 번만 다시 계산한다
+  const minute = Math.floor(t / 60_000);
+  const stats = useMemo(() => computeStats(app.lock, app.firstUseAt, minute * 60_000), [app, minute]);
+  const noTarget = app.target.platform === 'ios'
+    ? app.target.selection === null
+    : app.target.mode === 'apps' && app.target.packages.length === 0;
 
   const statusText = !status.inLockPeriod
     ? '잠금 해제됨'
@@ -53,7 +53,6 @@ export function HomeScreen({ store, engine, now = Date.now }: Props) {
   const start = (minutes: number) => {
     setError(null);
     actions.startTimer(minutes);
-    setTick(now());
   };
   const startCustom = () => {
     const total = (Number(days) || 0) * 1440 + (Number(hours) || 0) * 60 + (Number(mins) || 0);
@@ -68,11 +67,14 @@ export function HomeScreen({ store, engine, now = Date.now }: Props) {
     <ScrollView contentContainerStyle={styles.screen}>
       <Card>
         <Text style={styles.title}>{statusText}</Text>
+        {noTarget && <Text style={styles.error}>잠글 앱을 아직 고르지 않았어요</Text>}
         <Button
           label={`긴급 해제 (오늘 ${left}회 남음)`}
           tone="danger"
           disabled={!status.enforced || left === 0}
-          onPress={() => { actions.useEmergency(); setTick(now()); }}
+          onPress={() => {
+            try { actions.useEmergency(); } catch { setError('지금은 긴급 해제를 쓸 수 없어요'); }
+          }}
         />
       </Card>
 
