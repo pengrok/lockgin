@@ -32,3 +32,19 @@ export type LockStatus = {
   periodEnd?: number;
   emergencyUntil?: number;
 };
+
+export type LockTarget =
+  | { platform: 'ios'; selection: string | null } // FamilyActivitySelection 직렬화 값 (불투명)
+  | { platform: 'android'; mode: 'full' | 'apps'; packages: string[] };
+
+export type AppState = { version: 1; firstUseAt: number; lock: LockData; target: LockTarget };
+
+export type EnforcementPlan = {
+  target: LockTarget;
+  /** 지금 이후에 끝나는 타이머들 중 가장 늦은 끝 */
+  timerUntil: number | null;
+  /** 아직 유효하거나 앞으로 유효해질 예약 (네이티브가 반복 일정으로 등록) */
+  schedules: Schedule[];
+  /** 진행 중인 긴급 해제 끝 */
+  emergencyUntil: number | null;
+};

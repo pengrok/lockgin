@@ -1,11 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { LockData } from '../domain/types';
+import type { AppState, LockTarget } from '../domain/types';
 
-export type LockTarget =
-  | { platform: 'ios'; selection: string | null } // FamilyActivitySelection 직렬화 값 (불투명)
-  | { platform: 'android'; mode: 'full' | 'apps'; packages: string[] };
-
-export type AppState = { version: 1; firstUseAt: number; lock: LockData; target: LockTarget };
+export type { AppState, LockTarget };
 
 const KEY = 'lockgin/state';
 

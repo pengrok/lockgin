@@ -1,5 +1,8 @@
 import { Platform } from 'react-native';
+import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { buildEnforcementPlan } from '../domain/plan';
+import { getEngine } from '../engine';
 import * as lock from '../domain/lock';
 import * as schedule from '../domain/schedule';
 import type { EmergencyConfig, Schedule } from '../domain/types';
@@ -96,4 +99,17 @@ export function createLockStore(deps: LockStoreDeps): StoreApi<LockStoreState> {
       },
     };
   });
+}
+
+/** 앱 전체에서 쓰는 기본 스토어: 상태가 바뀔 때마다 엔진에 집행 계획을 보낸다 */
+export const lockStore = createLockStore({
+  now: Date.now,
+  newId: () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+  onChange: app => {
+    void getEngine().sync(buildEnforcementPlan(app, Date.now()));
+  },
+});
+
+export function useLockStore<T>(selector: (s: LockStoreState) => T): T {
+  return useStore(lockStore, selector);
 }
