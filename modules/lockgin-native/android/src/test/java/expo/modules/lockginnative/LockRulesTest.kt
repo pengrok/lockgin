@@ -74,36 +74,58 @@ class LockRulesTest {
 
   private val allowed = setOf("expo.lockgin", "com.android.settings", "com.android.dialer", "com.android.systemui")
   private val launchers = setOf("com.android.launcher")
+  /** 앱 서랍(런처)에 아이콘이 있는 앱 */
+  private val launchable = setOf("com.game", "com.other", "com.some.app", "com.kakao.talk", "com.installed.later", "com.android.settings", "com.android.dialer")
+  private fun block(p: Plan, pkg: String, now: Long) = LockRules.shouldBlock(p, pkg, now, tz, allowed, launchers, launchable)
 
   @Test fun fullModeBlocksLauncherButAllowsPhoneAndSettings() {
     val p = plan(target = Target("full", false, emptySet()), timerUntil = t("2026-12-10T12:00:00"))
     val now = t("2026-12-10T10:00:00")
-    assertTrue(LockRules.shouldBlock(p, "com.android.launcher", now, tz, allowed, launchers))
-    assertTrue(LockRules.shouldBlock(p, "com.some.app", now, tz, allowed, launchers))
-    assertFalse(LockRules.shouldBlock(p, "com.android.dialer", now, tz, allowed, launchers))
-    assertFalse(LockRules.shouldBlock(p, "com.android.settings", now, tz, allowed, launchers))
-    assertFalse(LockRules.shouldBlock(p, "expo.lockgin", now, tz, allowed, launchers))
+    assertTrue(block(p, "com.android.launcher", now))
+    assertTrue(block(p, "com.some.app", now))
+    assertFalse(block(p, "com.android.dialer", now))
+    assertFalse(block(p, "com.android.settings", now))
+    assertFalse(block(p, "expo.lockgin", now))
   }
 
   @Test fun appsModeBlocksOnlyListed() {
     val p = plan(timerUntil = t("2026-12-10T12:00:00"))
     val now = t("2026-12-10T10:00:00")
-    assertTrue(LockRules.shouldBlock(p, "com.game", now, tz, allowed, launchers))
-    assertFalse(LockRules.shouldBlock(p, "com.other", now, tz, allowed, launchers))
-    assertFalse(LockRules.shouldBlock(p, "com.android.launcher", now, tz, allowed, launchers))
+    assertTrue(block(p, "com.game", now))
+    assertFalse(block(p, "com.other", now))
+    assertFalse(block(p, "com.android.launcher", now))
   }
 
   @Test fun allExceptBlocksNewlyInstalledApps() {
     val p = plan(target = Target("apps", true, setOf("com.kakao.talk")), timerUntil = t("2026-12-10T12:00:00"))
     val now = t("2026-12-10T10:00:00")
-    assertTrue(LockRules.shouldBlock(p, "com.installed.later", now, tz, allowed, launchers))
-    assertFalse(LockRules.shouldBlock(p, "com.kakao.talk", now, tz, allowed, launchers))
-    assertFalse(LockRules.shouldBlock(p, "com.android.launcher", now, tz, allowed, launchers))
-    assertFalse(LockRules.shouldBlock(p, "com.android.settings", now, tz, allowed, launchers))
+    assertTrue(block(p, "com.installed.later", now))
+    assertFalse(block(p, "com.kakao.talk", now))
+    assertFalse(block(p, "com.android.launcher", now))
+    assertFalse(block(p, "com.android.settings", now))
+  }
+
+  @Test fun systemScreensWithoutAppIconAreNeverBlocked() {
+    // 제조사 접근성 설정, 구글 로그인 창처럼 앱 아이콘이 없는 화면은 어떤 모드에서도 막지 않는다
+    val now = t("2026-12-10T10:00:00")
+    val full = plan(target = Target("full", false, emptySet()), timerUntil = t("2026-12-10T12:00:00"))
+    val allExcept = plan(target = Target("apps", true, emptySet()), timerUntil = t("2026-12-10T12:00:00"))
+    assertFalse(block(full, "com.samsung.accessibility", now))
+    assertFalse(block(allExcept, "com.google.android.gms", now))
+  }
+
+  @Test fun gregorianDateKeysEvenWithOtherLocaleCalendars() {
+    val prev = Locale.getDefault()
+    try {
+      Locale.setDefault(Locale.forLanguageTag("th-TH-u-ca-buddhist"))
+      assertEquals("2026-12-10", LockRules.dateKey(t("2026-12-10T10:00:00"), tz))
+    } finally {
+      Locale.setDefault(prev)
+    }
   }
 
   @Test fun nothingBlockedWhenNotLocked() {
-    assertFalse(LockRules.shouldBlock(plan(), "com.game", t("2026-12-10T10:00:00"), tz, allowed, launchers))
+    assertFalse(block(plan(), "com.game", t("2026-12-10T10:00:00")))
   }
 
   @Test fun parsesPlanJsonFromJs() {

@@ -3,6 +3,7 @@ package expo.modules.lockginnative
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
+import java.util.GregorianCalendar
 import java.util.TimeZone
 
 /** mode: "full" | "apps". allExcept=true면 packages는 잠그지 않을 앱, false면 잠글 앱 */
@@ -29,8 +30,9 @@ data class Plan(
 object LockRules {
   private const val MIN = 60_000L
 
+  /** 기기 언어가 불교력·일본력이어도 JS와 같은 양력 날짜를 쓴다 */
   private fun cal(tz: TimeZone, ts: Long): Calendar =
-    Calendar.getInstance(tz).apply { timeInMillis = ts }
+    GregorianCalendar(tz).apply { timeInMillis = ts }
 
   fun dateKey(ts: Long, tz: TimeZone): String {
     val c = cal(tz, ts)
@@ -40,7 +42,7 @@ object LockRules {
   /** 그 날짜의 로컬 자정 */
   private fun dayCal(key: String, tz: TimeZone): Calendar {
     val (y, m, d) = key.split("-").map { it.toInt() }
-    return Calendar.getInstance(tz).apply {
+    return GregorianCalendar(tz).apply {
       clear()
       set(y, m - 1, d, 0, 0, 0)
     }
@@ -93,12 +95,16 @@ object LockRules {
     tz: TimeZone,
     alwaysAllowed: Set<String>,
     launchers: Set<String>,
+    launchable: Set<String>,
   ): Boolean {
     if (pkg in alwaysAllowed) return false
     if (!isEnforced(plan, now, tz)) return false
     val t = plan.target
+    // 홈 화면은 전체 잠금에서만 막는다
+    if (pkg in launchers) return t.mode == "full"
+    // 앱 아이콘이 없는 시스템 화면(제조사 설정, 로그인 창 등)은 막지 않는다. 설정·접근성 끄기를 막지 않기 위해서다
+    if (pkg !in launchable) return false
     if (t.mode == "full") return true
-    if (pkg in launchers) return false
     return if (t.allExcept) pkg !in t.packages else pkg in t.packages
   }
 

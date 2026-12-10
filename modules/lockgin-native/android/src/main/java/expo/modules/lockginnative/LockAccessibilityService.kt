@@ -35,8 +35,14 @@ class LockAccessibilityService : AccessibilityService() {
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
     if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
     val pkg = event.packageName?.toString() ?: return
-    lastPkg = pkg
+    // 알림창·키보드·시스템 대화상자는 앱 위에 잠깐 겹쳐 뜰 뿐이라, 앞에 있는 앱으로 치지 않는다
+    if (pkg !in Packages.get(this).overlays) lastPkg = pkg
     check()
+  }
+
+  /** 다른 스레드(JS 동기화)에서 부를 때는 메인 스레드로 넘긴다 */
+  fun requestCheck() {
+    handler.post { check() }
   }
 
   override fun onInterrupt() {}
@@ -52,7 +58,8 @@ class LockAccessibilityService : AccessibilityService() {
     val pkg = lastPkg ?: return
     val plan = PlanStore.load(this)
     val now = System.currentTimeMillis()
-    if (LockRules.shouldBlock(plan, pkg, now, TimeZone.getDefault(), alwaysAllowed(this), launchers(this))) {
+    val apps = Packages.get(this)
+    if (LockRules.shouldBlock(plan, pkg, now, TimeZone.getDefault(), apps.allowed, apps.launchers, apps.launchable)) {
       LockActivity.show(this, plan.target.mode == "full")
     }
   }
@@ -80,7 +87,22 @@ class LockAccessibilityService : AccessibilityService() {
       "com.google.android.packageinstaller",
       "com.android.permissioncontroller",
       "com.google.android.permissioncontroller",
+      // 제조사별 설정·접근성 화면
+      "com.samsung.accessibility",
+      "com.samsung.android.accessibility.talkback",
+      "com.google.android.settings.intelligence",
+      "com.miui.securitycenter",
+      "com.coloros.safecenter",
+      "com.android.settings.intelligence",
     )
+
+    private fun imes(context: Context): Set<String> = runCatching {
+      (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+        .enabledInputMethodList.map { it.packageName }.toSet()
+    }.getOrDefault(emptySet())
+
+    /** 앱 위에 겹쳐 뜨는 창의 패키지 */
+    fun overlays(context: Context): Set<String> = imes(context) + setOf("com.android.systemui", "android")
 
     fun alwaysAllowed(context: Context): Set<String> {
       val out = HashSet(FIXED_ALLOWED)
@@ -88,20 +110,21 @@ class LockAccessibilityService : AccessibilityService() {
       runCatching {
         (context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).defaultDialerPackage
       }.getOrNull()?.let { out.add(it) }
-      runCatching {
-        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-          .enabledInputMethodList.map { it.packageName }
-      }.getOrNull()?.let { out.addAll(it) }
+      out.addAll(imes(context))
       return out
     }
 
-    fun launchers(context: Context): Set<String> {
-      val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-      return context.packageManager
-        .queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+    private fun query(context: Context, category: String): Set<String> =
+      context.packageManager
+        .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), PackageManager.MATCH_ALL)
         .map { it.activityInfo.packageName }
         .toSet()
-    }
+
+    /** 홈 화면 앱 */
+    fun launchers(context: Context): Set<String> = query(context, Intent.CATEGORY_HOME)
+
+    /** 앱 서랍에 아이콘이 있는 앱 */
+    fun launchable(context: Context): Set<String> = query(context, Intent.CATEGORY_LAUNCHER)
 
     fun isEnabled(context: Context): Boolean {
       val enabled = Settings.Secure.getString(

@@ -17,7 +17,7 @@ class LockginNativeModule : Module() {
 
     AsyncFunction("sync") { planJson: String ->
       PlanStore.save(context, planJson)
-      LockAccessibilityService.instance?.check()
+      LockAccessibilityService.instance?.requestCheck()
     }
 
     Function("getPermissionStatus") {
