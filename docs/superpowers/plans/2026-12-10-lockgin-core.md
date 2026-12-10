@@ -20,7 +20,7 @@
 - 예약 수정·삭제는 다음 날(로컬 날짜)부터 적용, 예약 추가는 바로 적용.
 - 통계는 오늘 / 이번 주(월요일 시작) / 누적 합계 세 숫자. 긴급 해제로 풀린 시간은 빼고, 겹치는 잠금은 한 번만 센다.
 - 날짜 계산은 모두 기기 로컬 시간 기준. 날짜 키 형식은 `YYYY-MM-DD`.
-- 타이머 길이: 최소 5분, 최대 12시간 (빌더 판단으로 정함).
+- 타이머 길이: 최소 5분, 최대 1주일(10080분). 사용자 결정.
 
 ## Review Focus
 
@@ -177,7 +177,7 @@ test('weekday filter', () =>
     emergencyUntil?: number;
   };
   getLockStatus(d: LockData, now: number): LockStatus
-  startTimer(d: LockData, minutes: number, now: number): LockData  // 5~720분 밖이면 throw RangeError
+  startTimer(d: LockData, minutes: number, now: number): LockData  // 5~10080분(1주일) 밖이면 throw RangeError
   emergenciesLeft(d: LockData, now: number): number                  // 오늘 날짜 키로 시작한 긴급 해제 수 기준
   useEmergency(d: LockData, now: number, cfg: EmergencyConfig): LockData // enforced 아니거나 남은 횟수 0이면 throw
   canEditLockSettings(d: LockData, now: number): boolean             // !inLockPeriod
@@ -194,7 +194,11 @@ test('timer locks until end', () => {
   const d = startTimer({ timers: [], schedules: [], emergencies: [] }, 60, now);
   expect(getLockStatus(d, now + 1)).toMatchObject({ inLockPeriod: true, enforced: true, periodEnd: now + 3600_000 });
 });
-test('timer range', () => expect(() => startTimer(empty, 4, now)).toThrow(RangeError));
+test('timer range', () => {
+  expect(() => startTimer(empty, 4, now)).toThrow(RangeError);
+  expect(() => startTimer(empty, 10081, now)).toThrow(RangeError);
+  expect(() => startTimer(empty, 10080, now)).not.toThrow();
+});
 test('emergency unlocks for 5 minutes then relocks', () => {
   const d = useEmergency(startTimer(empty, 60, now), now, cfg);
   expect(getLockStatus(d, now + 1).enforced).toBe(false);
@@ -373,7 +377,7 @@ test('store calls engine.sync on change', async () => { /* createLockStore onCha
 
 **Interfaces:**
 - Consumes: `useLockStore`, `getLockStatus`, `emergenciesLeft`, `computeStats`
-- 화면 내용: 상태 문구("잠금 중 · 21:00까지" / "잠금 해제됨" / "긴급 해제 중 · 4분 남음"), 타이머 시작(30분·1시간·2시간 버튼 + 직접 입력 5~720분), 긴급 해제 버튼("긴급 해제 (오늘 N회 남음)", 잠금 중이 아니거나 0회면 비활성), 통계 3개("오늘", "이번 주", "누적" — `H시간 M분`), 예약·잠금 대상 화면으로 가는 링크(잠금 중엔 "잠금 중에는 바꿀 수 없어요" 안내). 상태는 1초마다 다시 계산. 처음 실행이거나 권한이 빠져 있으면 `/onboarding`으로 이동.
+- 화면 내용: 상태 문구("잠금 중 · 21:00까지" / "잠금 해제됨" / "긴급 해제 중 · 4분 남음"), 타이머 시작(30분·1시간·2시간 버튼 + 직접 입력: 일·시간·분, 5분~7일), 긴급 해제 버튼("긴급 해제 (오늘 N회 남음)", 잠금 중이 아니거나 0회면 비활성), 통계 3개("오늘", "이번 주", "누적" — `H시간 M분`), 예약·잠금 대상 화면으로 가는 링크(잠금 중엔 "잠금 중에는 바꿀 수 없어요" 안내). 상태는 1초마다 다시 계산. 처음 실행이거나 권한이 빠져 있으면 `/onboarding`으로 이동.
 
 - [ ] **Step 1: 실패하는 테스트 작성** (@testing-library/react-native, 스토어는 테스트용 인스턴스 주입)
 
@@ -441,5 +445,5 @@ test('accessibility permission requested only after consent', () => { /* "동의
 ## 이 계획 다음
 
 - **계획 2 (Android 네이티브):** Expo 모듈(Kotlin)로 `LockEngine` 구현 — 접근성 서비스(앱 감지·차단만), 전체 잠금 화면, 기기 관리자 권한(삭제 방지), 예약 실행과 재부팅 후 복구.
-- **계획 3 (iOS 네이티브):** FamilyControls(individual) + ManagedSettings + DeviceActivity로 `LockEngine` 구현. **첫 작업은 긴급 해제 재잠금 방법 A를 실제 아이폰에서 확인하는 스파이크**이고, 실패하면 `EmergencyConfig.minutes`를 iOS에서 15로 바꾼다.
+- **계획 3 (iOS 네이티브):** 1주일짜리 타이머가 DeviceActivity 구간 하나로 등록되는지 확인하고, 안 되면 하루 단위로 나눠 등록한다. FamilyControls(individual) + ManagedSettings + DeviceActivity로 `LockEngine` 구현. **첫 작업은 긴급 해제 재잠금 방법 A를 실제 아이폰에서 확인하는 스파이크**이고, 실패하면 `EmergencyConfig.minutes`를 iOS에서 15로 바꾼다.
 - **사용자가 지금 시작할 일:** Apple 개발자 계정 가입과 Family Controls (Distribution) 권한 신청 (승인에 몇 주 걸릴 수 있음), Google Play 개발자 계정 가입과 비공개 테스트에 참여할 테스터 12명 모으기.
